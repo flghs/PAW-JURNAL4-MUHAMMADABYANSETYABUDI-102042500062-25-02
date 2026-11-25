@@ -20,6 +20,8 @@ class MataKuliahController extends Controller
 
         $user = Auth::user();
         $search = $request->input('search');
+        $semester = $request->query('semester');
+        $sort = $request->query('sort', 'nama_asc');
 
         if ($user->isDosen()) {
             // Dosen mengelola mata kuliah miliknya sendiri
@@ -37,8 +39,25 @@ class MataKuliahController extends Controller
             });
         }
 
-        // TODO 4: Tambahkan logika filter berdasarkan parameter 'semester' dan pengurutan berdasarkan parameter 'sort' (nama_asc, nama_desc, sks_desc, sks_asc)
-        $query->orderBy('nama_mk');
+        // TODO 4: Filter berdasarkan semester dan pengurutan berdasarkan parameter 'sort'
+        if ($semester) {
+            $query->where('semester', $semester);
+        }
+
+        switch ($sort) {
+            case 'nama_desc':
+                $query->orderBy('nama_mk', 'desc');
+                break;
+            case 'sks_desc':
+                $query->orderBy('sks', 'desc');
+                break;
+            case 'sks_asc':
+                $query->orderBy('sks', 'asc');
+                break;
+            default: // nama_asc
+                $query->orderBy('nama_mk', 'asc');
+                break;
+        }
 
         $courses = $query->with('dosen')
             ->withCount([
@@ -49,7 +68,14 @@ class MataKuliahController extends Controller
             ->paginate(9)
             ->withQueryString();
 
-        $semesters = MataKuliah::select('semester')->distinct()->pluck('semester');
+        $semesterQuery = $user->isDosen()
+            ? MataKuliah::where('dosen_id', $user->id)
+            : MataKuliah::query();
+
+        $semesters = $semesterQuery->select('semester')
+            ->distinct()
+            ->orderBy('semester')
+            ->pluck('semester');
 
         return view('courses.index', compact('courses', 'semesters'));
     }

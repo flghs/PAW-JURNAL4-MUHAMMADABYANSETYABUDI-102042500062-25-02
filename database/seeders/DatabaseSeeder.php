@@ -62,6 +62,101 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // TODO 8: Tambahkan minimal 2 mata kuliah lagi dengan semester berbeda, 1 mahasiswa tambahan, 2 tugas, dan contoh data submission
+        // 6. TODO 8: Mahasiswa tambahan
+        $mahasiswa2 = User::updateOrCreate(
+            ['email' => 'siti@celoe.test'],
+            [
+                'name' => 'Siti Rahmawati',
+                'password' => Hash::make('mahasiswa123'),
+                'role' => 'mahasiswa',
+                'nomor_induk' => '1301210002',
+            ]
+        );
+
+        // 7. TODO 8: Dua mata kuliah tambahan (semester dan SKS berbeda)
+        $course2 = MataKuliah::updateOrCreate(
+            ['kode_mk' => 'IF302'],
+            [
+                'nama_mk' => 'Basis Data Lanjut',
+                'deskripsi' => 'Membahas normalisasi, optimasi query, indexing, transaksi, dan perancangan basis data relasional untuk aplikasi skala menengah.',
+                'sks' => 3,
+                'semester' => 'Genap 2025/2026',
+                'dosen_id' => $dosen->id,
+            ]
+        );
+
+        $course3 = MataKuliah::updateOrCreate(
+            ['kode_mk' => 'IF303'],
+            [
+                'nama_mk' => 'Rekayasa Perangkat Lunak',
+                'deskripsi' => 'Membahas siklus hidup pengembangan perangkat lunak, analisis kebutuhan, perancangan UML, pengujian, dan manajemen proyek.',
+                'sks' => 2,
+                'semester' => 'Ganjil 2025/2026',
+                'dosen_id' => $dosen->id,
+            ]
+        );
+
+        // 8. Pendaftaran mahasiswa (campuran status approved & pending)
+        $course1->students()->syncWithoutDetaching([
+            $mahasiswa2->id => ['status' => 'approved'],
+        ]);
+        $course2->students()->syncWithoutDetaching([
+            $mahasiswa1->id => ['status' => 'approved'],
+            $mahasiswa2->id => ['status' => 'pending'],
+        ]);
+        $course3->students()->syncWithoutDetaching([
+            $mahasiswa2->id => ['status' => 'approved'],
+        ]);
+
+        // 9. TODO 8: Dua tugas (satu masih terbuka, satu sudah lewat deadline)
+        $assignment1 = Assignment::updateOrCreate(
+            ['course_id' => $course1->id, 'judul' => 'Tugas 1: Implementasi CRUD Laravel'],
+            [
+                'deskripsi' => 'Buat fitur CRUD sederhana menggunakan Laravel dan jelaskan alur MVC yang Anda gunakan.',
+                'deadline' => now()->addDays(14),
+            ]
+        );
+
+        $assignment2 = Assignment::updateOrCreate(
+            ['course_id' => $course2->id, 'judul' => 'Tugas 1: Normalisasi Basis Data'],
+            [
+                'deskripsi' => 'Lakukan normalisasi dari 1NF hingga 3NF pada studi kasus yang diberikan dan jelaskan setiap tahapnya.',
+                'deadline' => now()->subDays(3),
+            ]
+        );
+
+        // 10. TODO 8: Contoh data submission
+        // Sudah dinilai (Lulus)
+        Submission::updateOrCreate(
+            ['assignment_id' => $assignment1->id, 'user_id' => $mahasiswa1->id],
+            [
+                'jawaban' => 'Saya membuat CRUD data produk menggunakan Laravel. Alur MVC: request masuk ke route, diteruskan ke controller, controller memanggil model Eloquent, lalu hasilnya dikirim ke view Blade.',
+                'submitted_at' => now()->subDays(2),
+                'nilai' => 85,
+                'catatan_dosen' => 'Penjelasan alur MVC sudah jelas. Tambahkan validasi input pada bagian store.',
+            ]
+        );
+
+        // Belum dinilai
+        Submission::updateOrCreate(
+            ['assignment_id' => $assignment1->id, 'user_id' => $mahasiswa2->id],
+            [
+                'jawaban' => 'Implementasi CRUD data buku dengan Eloquent ORM, form request validation, dan pagination pada halaman daftar.',
+                'submitted_at' => now()->subDay(),
+                'nilai' => null,
+                'catatan_dosen' => null,
+            ]
+        );
+
+        // Tugas yang sudah lewat deadline, sudah dinilai
+        Submission::updateOrCreate(
+            ['assignment_id' => $assignment2->id, 'user_id' => $mahasiswa1->id],
+            [
+                'jawaban' => 'Tabel awal dipecah menjadi tabel pelanggan, pesanan, dan detail pesanan. 2NF menghilangkan ketergantungan parsial, 3NF menghilangkan ketergantungan transitif.',
+                'submitted_at' => now()->subDays(5),
+                'nilai' => 90,
+                'catatan_dosen' => 'Sangat baik, tahapan normalisasi runtut.',
+            ]
+        );
     }
 }

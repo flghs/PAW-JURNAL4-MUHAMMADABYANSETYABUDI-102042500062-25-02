@@ -16,6 +16,8 @@ class Submission extends Model
         'user_id',
         'jawaban',
         'submitted_at',
+        'nilai',
+'catatan_dosen',
     ];
 
     protected $casts = [
@@ -33,9 +35,12 @@ class Submission extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function getStatusNilaiAttribute(): string
-    {
-        // TODO 2: Lengkapi logika status nilai ('Belum Dinilai' jika null, 'Lulus' jika >= 70, selain itu 'Perlu Perbaikan')
-        return '';
+public function getStatusNilaiAttribute(): string
+{
+    if ($this->nilai === null) {
+        return 'Belum Dinilai';
     }
+
+    return $this->nilai >= 70 ? 'Lulus' : 'Perlu Perbaikan';
+}
 }
